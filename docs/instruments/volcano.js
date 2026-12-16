@@ -21,7 +21,7 @@
     return (item && item.name) || '警戒レベル引き上げ中';
   }
 
-  async function render(container) {
+  async function renderContent(container) {
     container.textContent = '読み込み中…';
 
     const [volcanoes, warnings] = await Promise.all([
@@ -54,6 +54,15 @@
     });
 
     container.appendChild(list);
+  }
+
+  // 失敗を「読み込み中…」のまま放置しない(D84)。次の自動更新で取り直す。
+  async function render(container) {
+    try {
+      await renderContent(container);
+    } catch (error) {
+      container.textContent = '取得に失敗しました。次の自動更新で取り直します。';
+    }
   }
 
   SAS0.registerInstrument({

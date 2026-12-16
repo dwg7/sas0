@@ -726,7 +726,7 @@ window.SAS0_CONFIG = {
       key: 'hidaka',
       title: '日高町',
       description: '日高町のハザードマップページ（津波・防災ガイドマップ）を新しいタブで開きます。',
-      url: 'https://www.town.hidaka.hokkaido.jp/prevention/?category=62'
+      url: 'https://www.town.hidaka.hokkaido.jp/prevention/?content=4407'
     },
     {
       // 検索結果の上位URL（.../docs/11022.html）は既にstale（404）。町サイト自身の

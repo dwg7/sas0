@@ -1,7 +1,9 @@
 name: Check links
 
 # sas0's one CI job — a weekly run of scripts/check-links.sh (D22), filing
-# or updating a single tracking issue on failure. Deliberately narrow: this
+# or updating a single tracking issue when a link is definitively dead
+# (404/410). Other failures (403/503/connection errors, mostly bot-blocking)
+# only go to the run log and summary (D85). Deliberately narrow: this
 # doesn't build or deploy anything (GitHub Pages still serves docs/ unbuilt
 # either way), it only re-verifies outbound links nobody would otherwise
 # remember to re-check by hand. See DECISIONS.md D45.
@@ -20,7 +22,7 @@ jobs:
   check-links:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Run link checker
         id: check
@@ -31,19 +33,38 @@ jobs:
           cat check-links-output.txt
           echo "exit_code=$code" >>"$GITHUB_OUTPUT"
 
-      - name: Report failures as an issue
+      # D85: only 404/410 files an issue. Everything else stays in the run log
+      # and the job summary. Known trade-off: a domain that vanishes entirely
+      # (status 000) is never filed, only logged.
+      - name: Summarize all failures
+        if: steps.check.outputs.exit_code != '0'
+        run: |
+          # The script's closing "N/M OK" line missing means it crashed rather
+          # than finding dead links — fail the job so that isn't silent.
+          grep -Eq '^[0-9]+/[0-9]+ OK$' check-links-output.txt
+          {
+            echo '```'
+            grep -E '^(FAIL|[0-9]+/[0-9]+ OK)' check-links-output.txt
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Report dead links as an issue
         if: steps.check.outputs.exit_code != '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if ! grep -Eq '^FAIL (404|410) ' check-links-output.txt; then
+            echo "No 404/410 — nothing to file."
+            exit 0
+          fi
           title="check-links.sh: 定期チェックで失敗を検出"
           body_file=$(mktemp)
           {
-            echo "週次リンクチェック（\`scripts/check-links.sh\`）で以下のFAILが検出されました。"
-            echo "多くはknown false positiveの場合があります — DECISIONS.md D22/D45を確認してください。"
+            echo "週次リンクチェック（\`scripts/check-links.sh\`）で、リンク切れ（404/410）を検出しました。"
+            echo "403/503などの一時的な失敗は、Issueにせず実行ログに残しています（DECISIONS.md D85）。"
             echo ""
             echo '```'
-            grep '^FAIL' check-links-output.txt || true
+            grep -E '^FAIL (404|410) ' check-links-output.txt
             echo '```'
             echo ""
             echo "実行ログ: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

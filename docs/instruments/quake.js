@@ -31,7 +31,7 @@
     return max || entry.maxi || '不明';
   }
 
-  async function render(container) {
+  async function renderContent(container) {
     container.textContent = '読み込み中…';
 
     const url = SAS0.getSafeUrl(LIST_URL, { allowedProtocols: ['https:'], allowedHosts: ALLOWED_HOSTS });
@@ -58,6 +58,15 @@
       listEl.appendChild(item);
     });
     container.appendChild(listEl);
+  }
+
+  // 失敗を「読み込み中…」のまま放置しない(D84)。次の自動更新で取り直す。
+  async function render(container) {
+    try {
+      await renderContent(container);
+    } catch (error) {
+      container.textContent = '取得に失敗しました。次の自動更新で取り直します。';
+    }
   }
 
   SAS0.registerInstrument({

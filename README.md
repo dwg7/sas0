@@ -8,7 +8,7 @@ sas0 is a project of **DWG7 (UN Smart Maps Group)**, a Domain Working Group of t
 
 ## Live site
 
-<https://dwg7.github.io/sas0/>
+<https://dwg7.unopengis.org/sas0/> (`dwg7.github.io/sas0/` redirects there)
 
 ## What is sas0?
 
@@ -48,6 +48,9 @@ Root order follows daily-use priority first, with occasional-reference sources b
 │                                   ahead of 気象庁 (itself dissolved in D54) and renamed it 状況図. Layer
 │                                   stacking order (top to bottom: quake circles, volcano circles,
 │                                   municipality labels, 電子基準点 circles, area fills) tuned in D55
+│                                   An 更新 button (no auto-refresh) re-fetches the live layers and
+│                                   shows when the data was published and fetched (D82); anything
+│                                   that couldn't be fetched is shown as unknown, never as calm (D81)
 ├─ 更新情報                      — local-only (localStorage, no backend/sync) log of what changed in
 │                                   警報・地震・火山 since the last manual refresh (D53, named 変化の記録
 │                                   until D55). Promoted from the now-dissolved 気象庁 folder to root in
@@ -56,7 +59,9 @@ Root order follows daily-use priority first, with occasional-reference sources b
 │                                   the recent frames JMA's own feed already provides (D53). Promoted
 │                                   from the now-dissolved 気象庁 folder to root in D54
 ├─ 警報・注意報                  — active JMA advisories/warnings across Hokkaido's 8 forecast regions.
-│                                   Renamed from 「警報・注意報（北海道）」, promoted to root in D54
+│                                   Renamed from 「警報・注意報（北海道）」, promoted to root in D54. Switches
+│                                   between a list and a 北海道 16×16 tabular map by municipality,
+│                                   vendored from tabularmaps/do (D77)
 ├─ 地震                          — recent earthquakes affecting Hokkaido. Renamed from
 │                                   「地震情報（北海道関連）」, promoted to root in D54
 ├─ 火山                          — current alert level for the 9 volcanoes JMA continuously monitors
@@ -103,6 +108,8 @@ Root order follows daily-use priority first, with occasional-reference sources b
                                     9 volcanoes as the root-level 火山 instrument above, complementary
                                     rather than duplicate information — D28). Named 火山 until D56
 ```
+
+The tree starts narrow and the Inspect pane starts collapsed (D83); weekly link checking files an issue only for dead links (D85).
 
 Each instrument is a single full-screen view — click it in the left-hand tree, look, click the next one. See [DECISIONS.md](DECISIONS.md) D10 for why this replaced the original fixed two-panel layout, and how to add another instrument or organization. Occasional-reference sources (anything above rendered as a link) use the compact `renderLinkList` row format rather than a folder tree per item — see D20 for why, and D20 also covers why the two live prefecture/city disaster portals above stayed links instead of becoming digested instruments (no CORS on their data).
 

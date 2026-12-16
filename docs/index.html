@@ -4,14 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>状況認識サービス0（sas0）</title>
-    <link rel="stylesheet" href="https://unpkg.com/openmct@4.3.1/dist/espressoTheme.css" />
+    <!-- integrity=: every CDN asset carries an SRI hash (D84). Changing a
+         pinned version means recomputing its hash, or the browser refuses it:
+         curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A -->
+    <link rel="stylesheet" href="https://unpkg.com/openmct@4.3.1/dist/espressoTheme.css" integrity="sha384-cBz3f3g1mTDPunwfMkXydL83Kn+q2m1jqd4iifEQT+3tVWLMqIMI3s8qsuIFYEhZ" crossorigin="anonymous" />
     <!-- MapLibre GL JS pinned to the latest v5 release, not the newer v6:
          v6 dropped the plain-<script>/window.maplibregl UMD bundle in favor
          of ES modules only (verified: unpkg.com/maplibre-gl@6.6.0/dist/
-         maplibre-gl.js 404s), and v5.24.0 still ships it — keeping every
+         maplibre-gl.js 404s), and the v5 line (5.24.x) still ships it — keeping every
          instrument's script-tag loading pattern consistent. See D2's
-         checklist / DECISIONS.md D27. -->
-    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" />
+         checklist / DECISIONS.md D27. 5.24.2: security fixes, D84. -->
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous" />
     <link rel="stylesheet" href="./style.css" />
     <!-- tabularmaps/do, vendored — see docs/vendor/tabularmap/README.md / DECISIONS.md D77. -->
     <link rel="stylesheet" href="./vendor/tabularmap/style.css" />
@@ -25,8 +28,8 @@
       // search implementation instead.
       window.SharedWorker = undefined;
     </script>
-    <script src="https://unpkg.com/openmct@4.3.1/dist/openmct.js"></script>
-    <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+    <script src="https://unpkg.com/openmct@4.3.1/dist/openmct.js" integrity="sha384-l8KkfXph62CBLSfH/huF29xI7FQ9sxOZc8fEfUPDs9YSFaz5yaEdtTqgIT7aWbN3" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
     <div id="app"></div>
     <script src="./core.js"></script>
     <script src="./config.js"></script>

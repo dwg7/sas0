@@ -55,6 +55,7 @@
     '24': '霜注意報',
     '25': '着氷注意報',
     '26': '着雪注意報',
+    '27': 'その他の注意報',
     '29': '土砂災害注意報',
     '32': '暴風雪特別警報',
     '33': '大雨特別警報',
@@ -162,10 +163,9 @@
             if (!kind.code || kind.status === '解除') {
               return;
             }
-            const name = WARNING_KIND_NAMES[kind.code];
-            if (!name) {
-              return;
-            }
+            // 表にないコードも捨てない(D84)。捨てるとその区域が「平穏」の
+            // 緑になる。warnings.js/change-log.jsと同じ扱い。
+            const name = WARNING_KIND_NAMES[kind.code] || `不明な警報種別 (code=${kind.code})`;
             const existing = byAreaCode.get(item.areaCode) || [];
             if (!existing.some((warning) => warning.name === name)) {
               existing.push({ name, severity: severityOf(name) });
@@ -632,7 +632,7 @@
   // native re-implementation of that visual language, not an integration
   // with Open MCT's actual Inspector plugin (which is coupled to its object
   // selection model, not raw MapLibre hover events). See DECISIONS.md D29.
-  function renderInfoPanel(panel, { pointTitle, pointSubtitle, pointStatus, municipalityName, areaName, activeWarnings, warningUnknown }) {
+  function renderInfoPanel(panel, { pointTitle, pointSubtitle, pointStatus, municipalityName, areaName, activeWarnings, warningUnknown, warningPending }) {
     if (pointTitle) {
       const subLine = pointSubtitle ? `<div class="sas0-map-info-area">${escapeHtml(pointSubtitle)}</div>` : '';
       const statusLine = pointStatus ? `<div class="sas0-map-info-warning">${escapeHtml(pointStatus)}</div>` : '';
@@ -644,7 +644,9 @@
       return;
     }
     const titleText = municipalityName || areaName;
-    const warningText = warningUnknown
+    const warningText = warningPending
+      ? '警報・注意報を取得中です（発表の有無はまだ分かりません）。'
+      : warningUnknown
       ? '警報・注意報の情報を取得できませんでした（発表の有無は不明です）。'
       : activeWarnings && activeWarnings.length > 0
         ? activeWarnings.map((warning) => warning.name).join('、')
@@ -808,7 +810,9 @@
         type: 'fill',
         source: 'jma_1saibun',
         'source-layer': 'jma_1saibun',
-        paint: { 'fill-color': CALM_COLOR, 'fill-opacity': CALM_OPACITY }
+        // 最初の取得が終わるまでは「不明」の灰色(D84)。緑で始めると、読み込みが
+        // 遅い・止まった時に全域が「警報なし」に見える。
+        paint: { 'fill-color': UNKNOWN_COLOR, 'fill-opacity': UNKNOWN_OPACITY }
       },
       {
         id: 'jma-warning-outline',
@@ -1011,6 +1015,7 @@
     let unknownAreaCodes = [];
     let failedWarningOffices = [];
     let failedLayerNames = [];
+    let warningsLoaded = false;
     let warningReportedAt = null;
     let lastFetchedAt = null;
     let refreshing = false;
@@ -1067,6 +1072,7 @@
     }
 
     function applyWarningState(byAreaCode, failedOffices) {
+      warningsLoaded = true;
       warningsByAreaCode = byAreaCode;
       failedWarningOffices = failedOffices;
       unknownAreaCodes = failedOffices.flatMap((office) => office.areaCodes);
@@ -1227,7 +1233,8 @@
         municipalityName: muniFeature ? muniFeature.properties.municipality : null,
         areaName: warnFeature ? warnFeature.properties.name : null,
         activeWarnings: warnFeature ? warningsByAreaCode.get(warnFeature.properties.code) || [] : [],
-        warningUnknown: Boolean(warnFeature) && unknownAreaCodes.includes(warnFeature.properties.code)
+        warningUnknown: Boolean(warnFeature) && unknownAreaCodes.includes(warnFeature.properties.code),
+        warningPending: Boolean(warnFeature) && !warningsLoaded
       });
     });
     mapDiv.addEventListener('mouseleave', () => renderInfoPanel(infoPanel, {}));

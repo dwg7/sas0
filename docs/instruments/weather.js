@@ -14,12 +14,12 @@
     return SAS0.getSafeUrl(config.imageBaseUrl + filename, { allowedProtocols: ['https:'], allowedHosts: hosts });
   }
 
-  async function render(container) {
+  async function renderContent(container) {
     const hosts = config.allowedHosts || DEFAULT_HOSTS;
     const listUrl = SAS0.getSafeUrl(config.listUrl, { allowedProtocols: ['https:'], allowedHosts: hosts });
 
     if (!listUrl) {
-      return;
+      throw new Error('weather map unavailable');
     }
 
     const response = await fetch(listUrl);
@@ -27,13 +27,13 @@
     const timeline = data && data.near && data.near.now;
 
     if (!Array.isArray(timeline) || timeline.length === 0) {
-      return;
+      throw new Error('weather map unavailable');
     }
 
     const latestIndex = timeline.length - 1;
     const imageUrl = buildImageUrl(timeline[latestIndex], hosts);
     if (!imageUrl) {
-      return;
+      throw new Error('weather map unavailable');
     }
 
     container.innerHTML = '';
@@ -92,6 +92,15 @@
       caption.textContent = config.sourceLabel || '';
     }
     container.appendChild(caption);
+  }
+
+  // 失敗を「読み込み中…」のまま放置しない(D84)。次の自動更新で取り直す。
+  async function render(container) {
+    try {
+      await renderContent(container);
+    } catch (error) {
+      container.textContent = '取得に失敗しました。次の自動更新で取り直します。';
+    }
   }
 
   SAS0.registerInstrument({
