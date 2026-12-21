@@ -660,6 +660,13 @@
 
   async function render(container) {
     container.innerHTML = '';
+    // MapLibreはESM(D87)なので、boot.jsより後に用意される。読み込み完了を待つ。
+    try {
+      await window.SAS0_MAPLIBRE_READY;
+    } catch (error) {
+      container.textContent = '地図ライブラリの読み込みに失敗しました。ページを再読み込みしてください。';
+      return;
+    }
     const mapWrap = document.createElement('div');
     mapWrap.className = 'sas0-map-wrap';
     container.appendChild(mapWrap);

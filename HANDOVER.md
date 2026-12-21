@@ -16,7 +16,9 @@ Read this section first. The current instrument tree is in [README.md](README.md
 - GitHub disables scheduled workflows in a public repo after 60 days without repository activity. Issue comments don't count. If the weekly check goes quiet, check `gh api repos/dwg7/sas0/actions/workflows` for a `disabled_inactivity` state.
 - Wrapping/overflow after D83's +1px has still only been looked at on 状況図.
 
-**Possible next work, none of it urgent:** a weekly upstream watch (npm `latest` *and* GitHub security advisories for `openmct`/`maplibre-gl` — the MapLibre advisory sat unnoticed for months); MapLibre v6 (ESM only, so loading changes); re-trying D53's Plot wall or D3's `SharedWorker` workaround on Open MCT 4.3.1, which is still the latest release.
+**2026-12-22: MapLibre moved to v6 (D87), no bundler.** Next, with the user's authorization: overlay snow-hokkaido's per-date raster PMTiles (`state-<date>.pmtiles` / `obs-<date>.pmtiles` under `https://data.source.coop/smartmaps/foil4gr1/snow-hokkaido/view/`; CORS `*`, range requests work; needs the `pmtiles` library; the published data lags ~3 days because publishing is manual, so always show the date) on 状況図. D71's nowcast raster layer is the precedent. Design (layer order, color against the existing palette, refresh behaviour) comes before code. The v6 migration is also to be reported to `dwg7/cafebabe` as a field note.
+
+**Possible next work, none of it urgent:** a weekly upstream watch (npm `latest` *and* GitHub security advisories for `openmct`/`maplibre-gl` — the MapLibre advisory sat unnoticed for months); re-trying D53's Plot wall or D3's `SharedWorker` workaround on Open MCT 4.3.1, which is still the latest release.
 
 ## Resolved since last handover
 

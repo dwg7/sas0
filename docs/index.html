@@ -8,13 +8,12 @@
          pinned version means recomputing its hash, or the browser refuses it:
          curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A -->
     <link rel="stylesheet" href="https://unpkg.com/openmct@4.3.1/dist/espressoTheme.css" integrity="sha384-cBz3f3g1mTDPunwfMkXydL83Kn+q2m1jqd4iifEQT+3tVWLMqIMI3s8qsuIFYEhZ" crossorigin="anonymous" />
-    <!-- MapLibre GL JS pinned to the latest v5 release, not the newer v6:
-         v6 dropped the plain-<script>/window.maplibregl UMD bundle in favor
-         of ES modules only (verified: unpkg.com/maplibre-gl@6.6.0/dist/
-         maplibre-gl.js 404s), and the v5 line (5.24.x) still ships it — keeping every
-         instrument's script-tag loading pattern consistent. See D2's
-         checklist / DECISIONS.md D27. 5.24.2: security fixes, D84. -->
-    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous" />
+    <!-- MapLibre GL JS 6.23.0 (v6, D87). v6 ships ES modules only: there is no
+         plain-<script> maplibre-gl.js any more (D27's reason for staying on v5).
+         It is loaded with a dynamic import() below, no bundler. The SRI hash
+         for a module goes on the modulepreload link, not on the import. -->
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.23.0/dist/maplibre-gl.css" integrity="sha384-DQ1dCJq+t5DikOOKFr5yfXn/TTOHqNHLj/jZcjGS9X0CmqFO7ized2kS4C5y+Zv+" crossorigin="anonymous" />
+    <link rel="modulepreload" href="https://unpkg.com/maplibre-gl@6.23.0/dist/maplibre-gl.mjs" integrity="sha384-OqbW1rGyq+vCudIfhWWl6CAvfVY+XKmdRnYhV0tPJzh+yYEJYycUJac0NMYwRfGf" crossorigin="anonymous" />
     <link rel="stylesheet" href="./style.css" />
     <!-- tabularmaps/do, vendored — see docs/vendor/tabularmap/README.md / DECISIONS.md D77. -->
     <link rel="stylesheet" href="./vendor/tabularmap/style.css" />
@@ -29,7 +28,17 @@
       window.SharedWorker = undefined;
     </script>
     <script src="https://unpkg.com/openmct@4.3.1/dist/openmct.js" integrity="sha384-l8KkfXph62CBLSfH/huF29xI7FQ9sxOZc8fEfUPDs9YSFaz5yaEdtTqgIT7aWbN3" crossorigin="anonymous"></script>
-    <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
+    <script>
+      // window.SAS0_MAPLIBRE_READY settles once window.maplibregl exists (or
+      // the load failed). 状況図's render() awaits it: a module script runs
+      // after the classic scripts below, so the global is not there yet at the
+      // time boot.js starts Open MCT. A failed import rejects the promise, so
+      // 状況図 can say so instead of waiting forever (D87).
+      window.SAS0_MAPLIBRE_READY = import('https://unpkg.com/maplibre-gl@6.23.0/dist/maplibre-gl.mjs').then((module) => {
+        window.maplibregl = module;
+      });
+      window.SAS0_MAPLIBRE_READY.catch(() => {});
+    </script>
     <div id="app"></div>
     <script src="./core.js"></script>
     <script src="./config.js"></script>
