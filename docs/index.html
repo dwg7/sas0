@@ -39,6 +39,9 @@
       });
       window.SAS0_MAPLIBRE_READY.catch(() => {});
     </script>
+    <!-- PMTiles protocol for MapLibre, used by 状況図's 積雪 layer (D88). Classic
+         script, exposes window.pmtiles; same version snow-hokkaido uses. -->
+    <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js" integrity="sha384-sbRi6hoEcyvy8Ae92XrinfKW1tLhIVWAeyb4DMQF50X4w93ICW9vjK0bHudXP/dJ" crossorigin="anonymous"></script>
     <div id="app"></div>
     <script src="./core.js"></script>
     <script src="./config.js"></script>

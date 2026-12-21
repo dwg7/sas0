@@ -566,6 +566,54 @@
   // ないが、出典表示を持つのはこのレイヤーが初めて。
   const NOWCAST_ATTRIBUTION = '出典：気象庁ホームページ（https://www.jma.go.jp/bosai/nowc/）';
 
+  // 積雪(D88)。dwg7/snow-hokkaidoが日付ごとに公開するラスターPMTiles
+  // (state-<日付>.pmtiles、z4–z10、PNG)。stateは「最後に晴れて見えた状態」の
+  // 累積で、色が薄いほど古い。雲で見えなかった場所は前の値が残る。撮影は約
+  // 24時間ごと、公開は手動で数日遅れるため、日付は必ず画面に出す。
+  const SNOW_ATTRIBUTION =
+    '積雪：snow-hokkaido（CC BY 4.0）／Contains modified Copernicus Sentinel data 2026（Sentinel-2、ESA）／' +
+    '国土数値情報（行政区域データ）（国土交通省）をもとに作成';
+  // 公開から何日経ったら警告色にするか。通常の遅れ(約3日)では出さない。
+  const SNOW_STALE_DAYS = 6;
+
+  function ensurePmtilesProtocol() {
+    if (typeof pmtiles === 'undefined') {
+      throw new Error('pmtiles library unavailable');
+    }
+    // addProtocolは同名の二重登録を避ける。render()が再実行されても1回だけ。
+    if (!window.__sas0PmtilesProtocol) {
+      window.__sas0PmtilesProtocol = new pmtiles.Protocol();
+      maplibregl.addProtocol('pmtiles', window.__sas0PmtilesProtocol.tile);
+    }
+  }
+
+  // dates.jsonから最新のstate日付を決める。失敗時は例外(D82)。日付はURLに
+  // 組み込むので、形式を検証してから使う。
+  async function fetchSnowLatest(force) {
+    const base = SAS0.getSafeUrl(config.snowViewBaseUrl, { allowedProtocols: ['https:'], allowedHosts: ALLOWED_HOSTS });
+    const datesUrl = base && SAS0.getSafeUrl(`${base}dates.json`, { allowedProtocols: ['https:'], allowedHosts: ALLOWED_HOSTS });
+    if (!datesUrl) {
+      throw new Error('snow url');
+    }
+    const response = await fetchFresh(datesUrl, force);
+    if (!response.ok) {
+      throw new Error(`snow dates ${response.status}`);
+    }
+    const index = await response.json();
+    const states = Array.isArray(index.state) ? index.state.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)) : [];
+    const date = states.includes(index.latest) ? index.latest : states[states.length - 1];
+    if (!date) {
+      throw new Error('snow dates empty');
+    }
+    return { date, tilesUrl: `pmtiles://${base}state-${date}.pmtiles` };
+  }
+
+  // JSTの今日からdateまでの日数(日付はどちらもJSTの暦日)。
+  function daysSinceJstDate(date) {
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date());
+    return Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86400000);
+  }
+
   function nowcastTileUrl(frame) {
     return `${NOWCAST_TILE_BASE_URL}/${frame.basetime}/none/${frame.validtime}/surf/hrpns/{z}/{x}/{y}.png`;
   }
@@ -685,6 +733,23 @@
     statusText.className = 'sas0-map-status';
     toolbar.appendChild(refreshButton);
     toolbar.appendChild(statusText);
+
+    // 積雪レイヤーの切り替え(D88)。既定は非表示——雪の青・平常の緑は、警報の塗りや
+    // 電子基準点の青と見分けにくく、常時出すと警報が読みにくくなるため。
+    const snowLabel = document.createElement('label');
+    snowLabel.className = 'sas0-map-snow';
+    snowLabel.title =
+      '衛星(Sentinel-2)で最後に晴れて見えた状態です。青＝雪、緑＝雪なし、色が薄いほど古い、透明＝まだ一度も見えていない。' +
+      '公開は手動で数日遅れます。';
+    const snowToggle = document.createElement('input');
+    snowToggle.type = 'checkbox';
+    snowToggle.disabled = true;
+    const snowText = document.createElement('span');
+    snowText.className = 'sas0-map-snow-date';
+    snowText.textContent = '積雪（衛星）取得中…';
+    snowLabel.appendChild(snowToggle);
+    snowLabel.appendChild(snowText);
+    toolbar.appendChild(snowLabel);
     mapWrap.appendChild(toolbar);
 
     // 取得できなかった警報の地域・レイヤーがある時だけ出す帯(D81・D82)。
@@ -797,6 +862,13 @@
         labelLayers.unshift(style.layers.splice(i, 1)[0]);
       }
     }
+
+    // 積雪ラスター(D88)は、ベースマップの線レイヤー(海岸・河川・道路)より下に
+    // 敷く。上に重ねると道路や川が雪の色で隠れる。sas0の警報・市町村の面は
+    // それらより上にあるので、雪はその半透明の面の下から透けて見える。
+    // 水域・注記はこの時点で抜き出し済みなので、残るのは背景・陸の面と線。
+    const firstLine = style.layers.find((layer) => layer.type === 'line');
+    const snowBeforeId = firstLine ? firstLine.id : undefined;
 
     // MapLibreはstyle.layers配列の後ろにあるものほど上に描画される。
     // 重なり順は下から：地域の面（警報ポリゴン→市町村ポリゴン→内水面→
@@ -1018,6 +1090,55 @@
       }
     }
 
+    // 積雪レイヤーの最新日付を取り直し、日付が変わっていればソースとレイヤーを
+    // 作り直す(ラスターのURLを差し替える公開手段が無いため)。失敗時は例外。
+    let snowState = null;
+    function renderSnowLabel() {
+      if (!snowState) {
+        return;
+      }
+      const days = daysSinceJstDate(snowState.date);
+      const [, month, day] = snowState.date.split('-').map(Number);
+      const age = days <= 0 ? '今日' : `${days}日前`;
+      snowText.textContent = `積雪（衛星）${month}/${day}時点・${age}`;
+      snowLabel.classList.toggle('is-stale', days >= SNOW_STALE_DAYS);
+    }
+
+    async function refreshSnow(force) {
+      const latest = await fetchSnowLatest(force);
+      ensurePmtilesProtocol();
+      if (!snowState || snowState.date !== latest.date || !map.getSource('snow')) {
+        if (map.getLayer('snow-raster')) {
+          map.removeLayer('snow-raster');
+        }
+        if (map.getSource('snow')) {
+          map.removeSource('snow');
+        }
+        map.addSource('snow', { type: 'raster', url: latest.tilesUrl, tileSize: 256, attribution: SNOW_ATTRIBUTION });
+        map.addLayer(
+          {
+            id: 'snow-raster',
+            type: 'raster',
+            source: 'snow',
+            layout: { visibility: snowToggle.checked ? 'visible' : 'none' },
+            // 'nearest'：セルは離散的な状態(雪/雪なし×経過日数)で、補間すると
+            // 定義にない中間色ができる。
+            paint: { 'raster-opacity': 0.85, 'raster-resampling': 'nearest' }
+          },
+          snowBeforeId
+        );
+      }
+      snowState = latest;
+      snowToggle.disabled = false;
+      renderSnowLabel();
+    }
+
+    snowToggle.addEventListener('change', () => {
+      if (map.getLayer('snow-raster')) {
+        map.setLayoutProperty('snow-raster', 'visibility', snowToggle.checked ? 'visible' : 'none');
+      }
+    });
+
     let warningsByAreaCode = new Map();
     let unknownAreaCodes = [];
     let failedWarningOffices = [];
@@ -1121,6 +1242,12 @@
         updateLayer('地震', 'quake_points', fetchQuakePoints(force)),
         updateLayer('火山', 'volcano_points', fetchVolcanoPoints(force)),
         updateLayer('アメダス', 'amedas_points', fetchAmedasPoints(force)),
+        refreshSnow(force).catch(() => {
+          failedLayers.push('積雪');
+          if (!snowState) {
+            snowText.textContent = '積雪（衛星）取得できません';
+          }
+        }),
         initial
           ? Promise.resolve().then(() => {
               if (nowcastFrames.length === 0) {
@@ -1145,8 +1272,21 @@
       refreshLive({ force: true, initial: false });
     });
     // 経過時間の表示を進める(取得そのものは行わない)。
-    const statusTimer = setInterval(renderStatus, 30 * 1000);
+    const statusTimer = setInterval(() => {
+      renderStatus();
+      renderSnowLabel();
+    }, 30 * 1000);
     renderStatus();
+
+    // 日付は取れたがPMTilesファイル自体が読めない(公開途中・404等)場合は、
+    // 例外にならず地図のerrorイベントだけが来る。画面の日付表示だけが残って
+    // 「雪なし」に見えないよう、取得失敗として帯に出す(D88)。
+    map.on('error', (event) => {
+      if (event && event.sourceId === 'snow' && !failedLayerNames.includes('積雪')) {
+        failedLayerNames = [...failedLayerNames, '積雪'];
+        renderNotices();
+      }
+    });
 
     map.on('load', () => {
       refreshLive({ force: false, initial: true });

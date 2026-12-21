@@ -21,10 +21,13 @@ window.SAS0_CONFIG = {
   hkdMap: {
     title: '状況図',
     description: '北海道の気象警報区域・市町村界を表示します。',
-    allowedHosts: ['stars.optgeo.org', 'gsi-cyberjapan.github.io', 'www.jma.go.jp', 'cyberjapandata.gsi.go.jp'],
+    allowedHosts: ['stars.optgeo.org', 'gsi-cyberjapan.github.io', 'www.jma.go.jp', 'cyberjapandata.gsi.go.jp', 'data.source.coop'],
     basemapStyleUrl: 'https://stars.optgeo.org/style/bvmap-starlight',
     jmaSourceUrl: 'https://stars.optgeo.org/pmtiles_jma_1saibun_hkd',
-    n03SourceUrl: 'https://stars.optgeo.org/pmtiles_ksj_n03_hkd'
+    n03SourceUrl: 'https://stars.optgeo.org/pmtiles_ksj_n03_hkd',
+    // 積雪レイヤー(D88)。dwg7/snow-hokkaidoが公開する日付ごとのラスターPMTiles。
+    // 実行時に dates.json / state-<日付>.pmtiles を連結して使うベースURL。
+    snowViewBaseUrl: 'https://data.source.coop/smartmaps/foil4gr1/snow-hokkaido/view/'
   },
   gsiHazard: {
     title: 'ハザードマップポータル',

@@ -51,6 +51,8 @@ Root order follows daily-use priority first, with occasional-reference sources b
 │                                   An 更新 button (no auto-refresh) re-fetches the live layers and
 │                                   shows when the data was published and fetched (D82); anything
 │                                   that couldn't be fetched is shown as unknown, never as calm (D81)
+│                                   An optional 積雪 (snow) raster from dwg7/snow-hokkaido's daily
+│                                   Sentinel-2 ledger, off by default, always shown with its date (D88)
 ├─ 更新情報                      — local-only (localStorage, no backend/sync) log of what changed in
 │                                   警報・地震・火山 since the last manual refresh (D53, named 変化の記録
 │                                   until D55). Promoted from the now-dissolved 気象庁 folder to root in

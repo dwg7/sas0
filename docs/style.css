@@ -168,6 +168,25 @@ body {
   color: #f0d9a0;
 }
 
+/* 積雪レイヤーの切り替え(D88)。公開が数日遅れるので、データの日付を常に隣に出す。 */
+.sas0-map-snow {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #95a8be;
+  cursor: pointer;
+}
+
+.sas0-map-snow.is-stale .sas0-map-snow-date {
+  color: #f0d9a0;
+}
+
+.sas0-map-snow input:disabled {
+  cursor: default;
+}
+
 /* 警報データを取得できなかった地域がある時の帯（D81）。状況図では地図の上、
    警報・注意報では一覧の先頭に出す。灰色＝「不明」(平穏ではない)の注意書き。 */
 .sas0-map-data-warning,
