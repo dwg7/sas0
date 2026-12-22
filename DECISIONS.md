@@ -1277,3 +1277,15 @@ Issue #10は8週で8件の報告がたまり、大半は相手サイトのbot遮
 - **出典**：MapLibreのattributionに、snow-hokkaido（CC BY 4.0）、Contains modified Copernicus Sentinel data 2026、国土数値情報（国土交通省）をもとに作成、を載せた（snow-hokkaidoのREADMEの表記に沿う）。
 - **未確認**：ブラウザペインでは、実際の雪の分布が正しいかは見ていない（描画されることと日付・色の読み方のみ確認）。ホバーでの値表示は付けていない。
 
+## D89: SRI の範囲と、覆えていない読み込み（2026-12-23、ユーザー判断：穴を文書に残す）
+
+cafebabe の依頼（snow-hokkaido で見つかった「v6 のワーカーは SRI の外」という穴が sas0 にもあるか）で、公開サイトの Resource Timing と DOM を確認した。
+
+- **事実（実測）**：
+  - SRI あり：`openmct.js`、`pmtiles.js`、`maplibre-gl.css`、`espressoTheme.css`（`index.html` の link）、`maplibre-gl.mjs`（`modulepreload`）。
+  - SRI なし：(a) `maplibre-gl-worker.mjs?v=6.23.0`（メインが別に読む。ページにこの URL を指す要素がなく、`integrity` を付ける場所がない）、(b) `Open-MCT-Symbols-16px.woff`（`espressoTheme.css` 内の `url()` から）、(c) Open MCT が実行時に head へ追加する、`data-theme="espresso"` の2本目の `espressoTheme.css`（`integrity` なし）。
+  - 操作した範囲（状況図・積雪・地震の規模推移・警報）で、unpkg へのリクエストは上記8件のみ。
+- **推測（未実験）**：Worker のコンストラクタと CSS の `url()` には `integrity` を渡せないため、(a)(b) は構造的に覆えないと考えられる。誤ったハッシュでワーカーが実際に読めてしまうかは試していない。(c) が1本目の検証済みキャッシュを使うのか、再取得なのかも未確認。Open MCT が他の画面で読む画像・フォントは網羅していない。
+- **判断**：snow-hokkaido と同じく、**現状（メインのコードと CSS にだけ SRI）のまま、覆えていない範囲を文書に残す**。ワーカーを自前でホストして固定する案は、ビルドなし・外部 CDN 固定という方針（D84/D87）と合わないため採らない。したがって、D84 の「全 CDN タグに SRI」は**タグ単位の話**であり、unpkg 由来の全リソースが検証されているわけではない。
+- **同じ CDN を信用している以上の防御は無い**ことを前提に、版は常に固定し（`@x.y.z`）、上げる時はアドバイザリと差分を確認する（D84）。
+
